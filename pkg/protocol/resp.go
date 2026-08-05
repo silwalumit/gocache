@@ -56,6 +56,8 @@ func (r *Reader) ReadValue() (Value, error) {
 	case SimpleString:
 		line, err := r.ReadLine()
 		return Value{Type: SimpleString, Str: string(line)}, err
+	case Boolean:
+		return r.readBool()
 	case Error:
 		line, err := r.ReadLine()
 		return Value{Type: Error, Str: string(line)}, err
@@ -122,5 +124,20 @@ func (r *Reader) readArray() (Value, error) {
 	}
 
 	return val, nil
+}
 
+func (r *Reader) readBool() (Value, error) {
+	line, err := r.ReadLine()
+	if err != nil {
+		return Value{}, err
+	}
+
+	switch string(line) {
+	case "f":
+		return Value{Type: Boolean, Number: 0}, nil
+	case "t":
+		return Value{Type: Boolean, Number: 1}, nil
+	default:
+		return Value{}, fmt.Errorf("Unknow value: %s for type boolean", line)
+	}
 }
