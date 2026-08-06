@@ -15,31 +15,31 @@ func TestParseRESP(t *testing.T) {
 		{
 			name:     "Simple String",
 			input:    "+OK\r\n",
-			expected: Value{Type: SimpleString, Str: "OK"},
+			expected: Value{Type: SimpleString, Raw: []byte("OK")},
 		},
 		{
 			name:     "Error",
 			input:    "-ERR unknown command\r\n",
-			expected: Value{Type: Error, Str: "ERR unknown command"},
+			expected: Value{Type: Error, Raw: []byte("ERR unknown command")},
 		},
 		{
 			name:     "Integer",
 			input:    ":10\r\n",
-			expected: Value{Type: Integer, Number: 10},
+			expected: Value{Type: Integer, Number: 10, Raw: []byte("10")},
 		},
 		{
 			name: "Boolean", input: "#f\r\n",
-			expected: Value{Type: Boolean, Number: 0},
+			expected: Value{Type: Boolean, Number: 0, Raw: []byte{'f'}},
 		},
 		{
 			name:     "Bulk String",
 			input:    "$5\r\nhello\r\n",
-			expected: Value{Type: BulkString, Str: "hello"},
+			expected: Value{Type: BulkString, Raw: []byte("hello")},
 		},
 		{
 			name:     "Null Bulk String",
 			input:    "$-1\r\n",
-			expected: Value{Type: BulkString, Str: ""},
+			expected: Value{Type: BulkString, Raw: []byte("")},
 		},
 		{
 			name:  "Array of Bulk Strings (SET Command)",
@@ -47,9 +47,9 @@ func TestParseRESP(t *testing.T) {
 			expected: Value{
 				Type: Array,
 				Items: []Value{
-					{Type: BulkString, Str: "SET"},
-					{Type: BulkString, Str: "name"},
-					{Type: BulkString, Str: "Umit"},
+					{Type: BulkString, Raw: []byte("SET")},
+					{Type: BulkString, Raw: []byte("name")},
+					{Type: BulkString, Raw: []byte("Umit")},
 				},
 			},
 		},

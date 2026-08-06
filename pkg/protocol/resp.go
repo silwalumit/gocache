@@ -19,7 +19,7 @@ const (
 
 type Value struct {
 	Type   byte
-	Str    string
+	Raw    []byte
 	Number int
 	Items  []Value
 }
@@ -55,16 +55,16 @@ func (r *Reader) ReadValue() (Value, error) {
 	switch typeByte {
 	case SimpleString:
 		line, err := r.ReadLine()
-		return Value{Type: SimpleString, Str: string(line)}, err
+		return Value{Type: SimpleString, Raw: line}, err
 	case Boolean:
 		return r.readBool()
 	case Error:
 		line, err := r.ReadLine()
-		return Value{Type: Error, Str: string(line)}, err
+		return Value{Type: Error, Raw: line}, err
 	case Integer:
 		line, err := r.ReadLine()
 		num, _ := strconv.Atoi(string(line))
-		return Value{Type: Integer, Number: num}, err
+		return Value{Type: Integer, Number: num, Raw: line}, err
 
 	case BulkString:
 		return r.readBulkString()
@@ -90,7 +90,7 @@ func (r *Reader) readBulkString() (Value, error) {
 	}
 
 	if size == -1 { // Null BulkString
-		return Value{Type: BulkString, Str: ""}, nil
+		return Value{Type: BulkString, Raw: []byte("")}, nil
 	}
 
 	buff := make([]byte, size+2)
@@ -98,7 +98,7 @@ func (r *Reader) readBulkString() (Value, error) {
 		return Value{}, err
 	}
 
-	return Value{Type: BulkString, Str: string(buff[:size])}, nil
+	return Value{Type: BulkString, Raw: buff[:size]}, nil
 }
 
 func (r *Reader) readArray() (Value, error) {
@@ -134,9 +134,9 @@ func (r *Reader) readBool() (Value, error) {
 
 	switch string(line) {
 	case "f":
-		return Value{Type: Boolean, Number: 0}, nil
+		return Value{Type: Boolean, Raw: line}, nil
 	case "t":
-		return Value{Type: Boolean, Number: 1}, nil
+		return Value{Type: Boolean, Raw: line}, nil
 	default:
 		return Value{}, fmt.Errorf("Unknow value: %s for type boolean", line)
 	}
