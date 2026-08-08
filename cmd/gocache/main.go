@@ -22,7 +22,7 @@ func main() {
 	c := cache.New()
 	c.StartCleaner(ctx, cfg.CleanupInterval)
 
-	srv := server.New(fmt.Sprintf(":%d", cfg.Port), server.NewExecutor(c))
+	srv := server.New(fmt.Sprintf(":%d", cfg.Port), server.NewDispatcher(c))
 	if cfg.Verbose {
 		srv.SetLogger(server.NewLogger(log.Default()))
 	}
