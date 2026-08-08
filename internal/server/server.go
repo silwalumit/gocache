@@ -1,28 +1,30 @@
 package server
 
 import (
-	"bufio"
 	"context"
 	"fmt"
+	"io"
 	"net"
+
+	"github.com/silwalumit/gocache/pkg/protocol"
 )
 
 type Server struct {
 	*Logger
-	executor *Executor
-	addr     string
+	dispatcher *Dispatcher
+	addr       string
 }
 
-func New(addr string, e *Executor) *Server {
+func New(addr string, d *Dispatcher) *Server {
 	return &Server{
-		addr:     addr,
-		executor: e,
+		addr:       addr,
+		dispatcher: d,
 	}
 }
 
 func (s *Server) SetLogger(l *Logger) {
 	s.Logger = l
-	s.executor.Logger = l
+	// s.dispatcher.Logger = l
 }
 
 func (s *Server) Start(ctx context.Context) error {
@@ -55,8 +57,8 @@ func (s *Server) handleConnection(ctx context.Context, conn net.Conn) {
 	done := make(chan struct{})
 	defer close(done)
 
-	scanner := bufio.NewScanner(conn)
-	writer := bufio.NewWriter(conn)
+	r := protocol.NewReader(conn)
+
 	go func() {
 		select {
 		case <-ctx.Done():
@@ -67,15 +69,17 @@ func (s *Server) handleConnection(ctx context.Context, conn net.Conn) {
 		}
 	}()
 
-	for scanner.Scan() {
-		val, err := s.executor.Execute(scanner.Text())
+	for {
+		val, err := r.ReadValue()
 		if err != nil {
-			fmt.Fprintf(writer, "ERR %v\n", err)
-			writer.Flush()
-			continue
+			if err == io.EOF {
+				return
+			}
+			conn.Write(protocol.SerializeError("ERR protocol error"))
+			return
 		}
-		fmt.Fprintf(writer, "%v\n", val)
-		writer.Flush()
-	}
 
+		response := s.dispatcher.Dispatch(val)
+		conn.Write(response)
+	}
 }

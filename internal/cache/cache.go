@@ -7,7 +7,7 @@ import (
 )
 
 type cacheItem struct {
-	value any
+	value []byte
 	ttl   int64
 }
 
@@ -52,7 +52,7 @@ func (c *Cache) Delete(key string) {
 	delete(c.items, key)
 }
 
-func (c *Cache) Get(key string) (any, bool) {
+func (c *Cache) Get(key string) ([]byte, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -69,7 +69,7 @@ func (c *Cache) Get(key string) (any, bool) {
 	return item.value, true
 }
 
-func (c *Cache) Set(key string, value any, ttl time.Duration) {
+func (c *Cache) Set(key string, value []byte, ttl time.Duration) {
 	if ttl == 0 {
 		ttl = 24 * time.Hour
 	}
